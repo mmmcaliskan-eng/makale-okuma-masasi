@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="{{SEARCH}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e6efe9);--soft:light-dark(#5b5f66,#9fb1a7);--line:light-dark(#e4e7ea,#1d3127);--mist:light-dark(#eafaf2,#0f2219);--acc:#00a862;--own:#0a7cff;--ai:#8e4ec6;--panel:light-dark(#ffffff,#0b1c14);--hl:light-dark(#fff4c2,#3a3410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500}
+button,select{font:inherit;color:inherit;cursor:pointer;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:6px 12px}
+button:disabled{opacity:.5;cursor:default}
+textarea,input{font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:90px;resize:vertical}
+button:focus-visible,a:focus-visible,.s:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn-acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--acc);color:#fff;padding:18px 16px 14px}
+.top .in{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(22px,3vw,34px);line-height:1.08}
+.top p{margin:4px 0 0;font-size:14px;opacity:.92;max-width:72ch}
+.stats{display:flex;gap:18px;flex-wrap:wrap}
+.stats div{font-size:13px;opacity:.95}
+.stats b{display:block;font:600 26px/1.1 "Space Grotesk",Inter,sans-serif}
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1400px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs{display:flex;gap:4px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.save{font-size:13px;color:var(--soft);display:inline-flex;gap:6px;align-items:center}
+.save i{width:9px;height:9px;border-radius:50%;background:var(--soft)}
+.save.ok i{background:var(--acc)}.save.busy i{background:#f5a524}.save.err i{background:#e5484d}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;min-height:34px;padding:4px 10px;border-radius:999px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.chip small{color:var(--soft)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--soft)}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.legend i{width:16px;height:3px;background:var(--c)}
+.bar .act{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.toc{max-width:1400px;margin:0 auto;padding:6px 16px;display:flex;gap:4px;white-space:nowrap;font-size:13px}
+.toc a{flex:none;color:var(--soft);text-decoration:none;padding:4px 8px;border-radius:6px}
+.toc a:hover{background:var(--mist);color:var(--ink)}
+@media(max-width:900px){.bar{position:static}}
+</style>
+<header class="top">
+  <div class="in">
+    <div>
+      <h1>{{H1}}</h1>
+      <p>Solda İngilizce özgün metin, sağda cümle cümle hizalı Türkçe çeviri. Herhangi bir cümleye tıklayın: önerileri görün, tek tıkla düzeltin, kendi metninizi yazın ya da Claude'a "şöyle olsun" deyin. Her değişiklik otomatik kaydedilir. Hedef dergi: {{JOURNAL_HTML}}.</p>
+    </div>
+    <div class="stats" id="stats"><div><b>…</b>yükleniyor</div></div>
+  </div>
+</header>
+<nav class="bar" aria-label="Araçlar">
+  <div class="in">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tRead" aria-selected="true">Okuma</button>
+      <button type="button" role="tab" id="tDesk" aria-selected="false">Düzenleme masası</button>
+    </div>
+    <span class="save" id="save"><i></i><span>Kayıt hazırlanıyor…</span></span>
+    <div class="act">
+      <button id="bList" type="button">Sorun listesi</button>
+      <button id="bAll" type="button">Tümünü düzelt</button>
+    </div>
+  </div>
+  <div class="in" id="filt">
+    <div class="chips" id="chips"></div>
+    <div class="legend"><span style="--c:var(--acc)"><i></i>öneri uygulandı</span><span style="--c:var(--own)"><i></i>kendi metniniz</span><span style="--c:var(--ai)"><i></i>Claude yazdı</span></div>
+  </div>
+  <div class="scroll" id="tocw"><div class="toc" id="toc"></div></div>
+</nav>
+
+<style>
+main{max-width:1400px;margin:0 auto;padding:8px 16px 120px}
+.colh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding:14px 0 6px;font-size:12px;color:var(--soft);border-bottom:1px solid var(--line);margin-bottom:8px;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding:6px 0}
+.row.h1{padding-top:28px}
+.row.h1>div{font:500 26px/1.2 "Space Grotesk",Inter,sans-serif}
+.row.h2>div{font:500 19px/1.3 "Space Grotesk",Inter,sans-serif;padding-top:10px}
+.row.h3>div{font-weight:600;font-size:15px;color:var(--soft)}
+.row.li>div{padding-left:18px;position:relative}
+.row.li>div::before{content:"•";position:absolute;left:4px;color:var(--acc)}
+.row.front>div,.row.note>div{color:var(--soft);font-size:14px}
+.tr{color:light-dark(#1f2a24,#d4e3da)}
+.s{border-radius:3px;cursor:pointer}
+.s:hover{background:var(--mist)}
+.s.has{box-shadow:inset 0 -2px 0 var(--c);background:color-mix(in srgb,var(--c) 9%,transparent)}
+.s.has.off{box-shadow:none;background:none}
+.s.hl{background:var(--hl)!important}
+.s.sel{outline:2px solid var(--c,var(--acc));outline-offset:1px}
+.s.k-fix{box-shadow:inset 0 -2px 0 var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.s.k-own{box-shadow:inset 0 -2px 0 var(--own);background:color-mix(in srgb,var(--own) 12%,transparent)}
+.s.k-ai{box-shadow:inset 0 -2px 0 var(--ai);background:color-mix(in srgb,var(--ai) 12%,transparent)}
+.s.del{text-decoration:line-through;opacity:.45}
+.s.dir::after{content:"✎";font-size:11px;color:var(--own);vertical-align:super;margin-left:2px}
+.full{grid-column:1/-1}
+.fig{margin:14px 0;text-align:center}
+.fig img{max-width:min(100%,900px);height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.eq{padding:8px 0;overflow-x:auto;display:flex;align-items:center;gap:16px;justify-content:center}
+.eq .n{color:var(--soft);font-size:14px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:6px 0}
+.tw table{border-collapse:collapse;font-size:12.5px;width:100%}
+.tw td,.tw th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.tw tr:first-child td,.tw th{font-weight:600;background:var(--mist)}
+details.refs{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+details.refs summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+details.refs ol{font-size:13px;color:var(--soft);padding-left:22px}
+@media(min-width:1100px){body.dopen main,body.dopen .bar .in,body.dopen .top .in{padding-right:496px}}
+@media(max-width:700px){.row,.colh{gap:14px}.row>div{font-size:15px}.row.h1>div{font-size:21px}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr);gap:4px;padding:8px 0}.row>.tr{border-left:3px solid var(--acc);padding-left:10px;background:var(--mist);border-radius:4px}.row.front>.tr,.row.h1>.tr,.row.h2>.tr{display:none}.colh{display:none}.stats b{font-size:20px}.bar .act{margin-left:0}}
+</style>
+<main id="main" aria-live="polite">
+  <p id="load">Metin yükleniyor…</p>
+</main>
+
+<style>
+#desk{max-width:1100px;margin:0 auto;padding:18px 16px 120px;display:none}
+#desk h2{font-size:24px;margin:8px 0 4px}
+#desk h3{font-size:18px;margin:28px 0 8px}
+#desk .lead{color:var(--soft);margin:0 0 14px;max-width:75ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 6px}
+.kpis div{border:1px solid var(--line);border-radius:10px;padding:10px 14px;border-top:4px solid var(--c)}
+.kpis b{display:block;font:600 28px/1.1 "Space Grotesk",Inter,sans-serif}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:var(--panel)}
+.card .rowf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.presets button{font-size:13px;min-height:34px;border-radius:999px;padding:4px 12px}
+.res{margin-top:12px}
+.res .it{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+.res .it input{width:20px;height:20px;margin-top:3px}
+.res .it .old{color:var(--soft);text-decoration:line-through;font-size:14px}
+.res .it .why{font-size:13px;color:var(--soft)}
+.elist{border-top:1px solid var(--line)}
+.elist .e{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.elist .e .k{font-size:12px;font-weight:600;color:var(--c)}
+.elist .e .t{font-size:14.5px}
+.elist .e .t small{display:block;color:var(--soft)}
+.elist .e .b{display:flex;gap:6px;flex-wrap:wrap}
+.elist .e .b button{min-height:34px;font-size:13px}
+.empty{color:var(--soft);font-size:14px;padding:8px 0}
+@media(max-width:600px){.elist .e{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="desk" aria-label="Düzenleme masası">
+  <h2>Düzenleme masası</h2>
+  <p class="lead">Bütün kararlarınız burada: uygulanan öneriler, kendi yazdıklarınız, Claude'a yazdırdıklarınız ve sonraya bıraktığınız yönlendirmeler. Bir bölümün tamamına talimat verebilir, sonucu cümle cümle seçip uygulayabilirsiniz.</p>
+  <div class="kpis" id="kpis"></div>
+
+  <h3>Bir bölümü yönlendir</h3>
+  <div class="card">
+    <label for="secSel"><b>Bölüm</b></label>
+    <select id="secSel" style="width:100%;margin:6px 0 10px"></select>
+    <label for="secIns"><b>Talimatınız</b> (örn. "nedensel fiilleri kaldır", "'we' sesine geçir", "daha teknik yaz")</label>
+    <div class="presets" id="secPre"></div>
+    <textarea id="secIns" placeholder="Bu bölümde şunu yap…"></textarea>
+    <div class="rowf"><button type="button" class="btn-acc" id="secRun">Claude'a uygulat</button><button type="button" id="secSaveDir">Sonraya yönlendirme olarak kaydet</button><span id="secStat" class="save"></span></div>
+    <div class="res" id="secRes"></div>
+  </div>
+
+  <h3>Genel yönlendirme bırak</h3>
+  <div class="card">
+    <p class="lead" style="margin:0 0 8px">Bütün metne dair isteğinizi yazın. Kaydedilir; sohbette "yönlendirmelere bak" dediğinizde Claude okuyup uygular.</p>
+    <textarea id="gIns" placeholder="Örn. Tanımından sonra bütün metinde yalnızca kısaltma kullanılsın."></textarea>
+    <div class="rowf"><button type="button" class="btn-acc" id="gSave">Kaydet</button></div>
+  </div>
+
+  <h3>Yönlendirmeler</h3>
+  <div class="elist" id="dList"></div>
+
+  <h3>Yapılan düzenlemeler</h3>
+  <div class="elist" id="eList"></div>
+
+  <h3>Dışa aktar</h3>
+  <div class="card"><div class="rowf">
+    <button type="button" class="btn-acc" data-exp="en">Düzeltilmiş İngilizce (.md)</button>
+    <button type="button" data-exp="tr">Düzeltilmiş Türkçe (.md)</button>
+    <button type="button" data-exp="log">Değişiklik raporu (.md)</button>
+    <button type="button" id="bReset">Bütün düzenlemeleri sıfırla</button>
+  </div></div>
+</section>
+
+<style>
+.dr{position:fixed;top:0;right:0;height:100dvh;width:min(480px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.12);z-index:50;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .2s}
+.dr.open{transform:none}
+.dr header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dr header h2{margin:0;font-size:17px;flex:1}
+.dtabs{display:flex;gap:4px;padding:8px 14px 0}
+.dtabs button{flex:1;border-radius:8px 8px 0 0;border-bottom:0}
+.dtabs button[aria-selected=true]{background:var(--mist);font-weight:600}
+.dr .body{overflow-y:auto;padding:14px;flex:1;border-top:1px solid var(--line)}
+.dr .nav{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--line)}
+.dr .nav button{flex:1}
+.lbl{font-size:12px;color:var(--soft);margin:12px 0 4px;font-weight:600}
+.box{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14.5px;background:var(--bg)}
+.box.sug{border-color:var(--acc);background:var(--mist)}
+.box.ai{border-color:var(--ai);background:color-mix(in srgb,var(--ai) 8%,var(--bg))}
+.iss{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:10px 12px;margin:12px 0}
+.iss h3{margin:0 0 4px;font-size:15px;line-height:1.3}
+.iss p{margin:4px 0;font-size:14px}
+.tag{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--soft);margin-bottom:4px}
+.tag i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.sev{font-weight:600}.sev.y{color:#e5484d}.sev.o{color:#f76b15}.sev.d{color:var(--soft)}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.applied{font-size:13px;color:var(--acc);font-weight:600}
+.lst a{display:block;padding:8px 10px;border-radius:8px;text-decoration:none;color:inherit;border-left:4px solid var(--c);margin:6px 0;background:var(--bg);font-size:14px}
+.lst a:hover{background:var(--mist)}
+.lst small{color:var(--soft);display:block}
+.lst h3{font-size:14px;margin:16px 0 4px;display:flex;gap:6px;align-items:center}
+.lst h3 i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.lst .done{opacity:.55}
+.sec{border-top:1px solid var(--line);margin-top:16px;padding-top:6px}
+.sec h4{margin:8px 0 2px;font-size:15px}
+.sec p.hint{margin:0 0 6px;font-size:13px;color:var(--soft)}
+.dirs .d{font-size:14px;border:1px dashed var(--own);border-radius:8px;padding:8px 10px;margin:6px 0}
+.dirs .d small{color:var(--soft)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:40;display:none}
+.scrim.on{display:block}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:60;display:none;max-width:90vw}
+@media(max-width:700px){.dr{top:auto;bottom:0;height:84dvh;width:100vw;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(105%)}}
+</style>
+<div class="scrim" id="scrim"></div>
+<aside class="dr" id="dr" aria-label="Cümle paneli" aria-hidden="true">
+  <header><h2 id="drT">Öneri</h2><button id="drX" type="button" aria-label="Kapat">Kapat</button></header>
+  <div class="dtabs" id="dtabs" role="tablist"><button type="button" role="tab" data-tab="oner" aria-selected="true">Öneriler</button><button type="button" role="tab" data-tab="yon" aria-selected="false">Yönlendir</button></div>
+  <div class="body" id="drB"></div>
+  <div class="nav" id="drN"><button id="bPrev" type="button">← Önceki sorun</button><button id="bNext" type="button">Sonraki sorun →</button></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script>
+{
+const CATS = {
+  celiski:{l:'Çelişki',c:'#e5484d'}, sayi:{l:'Sayı / tablo',c:'#f76b15'}, ekon:{l:'Ekonometri',c:'#8e4ec6'},
+  neden:{l:'Nedensellik dili',c:'#0090ff'}, uslup:{l:'Üslup / YZ izi',c:'#d6409f'}, terim:{l:'Terim birliği',c:'#12a594'},
+  sablon:{l:'Şablon / beyan',c:'#8b8d98'}, sistem:{l:'Dergi uyumu',c:'#29a383'}, kaynak:{l:'Kaynak',c:'#a07e4a'}
+};
+const KIND = {fix:{l:'Öneri',c:'var(--acc)'}, own:{l:'Kendi metniniz',c:'var(--own)'}, ai:{l:'Claude',c:'var(--ai)'}};
+const SEV = {y:'Yüksek',o:'Orta',d:'Düşük'}, RANK = {y:0,o:1,d:2};
+const PRESETS = {{PRESETS_JSON}};
+const LKEY = '{{STORE_KEY}}.v2', OLDKEY = '{{STORE_KEY}}.v1';
+const $ = id => document.getElementById(id);
+let D, S = {}, BYID = {}, ORDER = [], IDX = {}, SECT = {}, SECTIONS = [], cur = null, tab = 'oner', db = null, sample = null, dl = null;
+let E = {}, DIRS = {}, off = [], drafts = {}, pending = 0, cloud = 'yok';
+
+// ---------- yerel kayıt ----------
+function loadLocal() {
+  try {
+    const v = JSON.parse(localStorage.getItem(LKEY) || 'null');
+    if (v) { E = v.E || {}; DIRS = v.DIRS || {}; off = v.off || []; drafts = v.drafts || {}; return; }
+    const o = JSON.parse(localStorage.getItem(OLDKEY) || 'null');
+    if (o && o.fixes) { E._old = o.fixes; off = o.off || []; }
+  } catch (e) {}
+}
+function saveLocal() { try { localStorage.setItem(LKEY, JSON.stringify({E, DIRS, off, drafts})); } catch (e) {} }
+
+// ---------- güvenli HTML ----------
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean = h => window.DOMPurify ? DOMPurify.sanitize(String(h ?? ''), {ALLOWED_TAGS:['sub','sup','strong','em','b','i'], ALLOWED_ATTR:[]}) : esc(h);
+const tex = h => h.replace(/\\\((.+?)\\\)/g, (m, t) => { try { return katex.renderToString(t, {throwOnError:false}); } catch (e) { return t; } });
+const plain = h => { const d = new DOMParser().parseFromString('<body>' + String(h ?? ''), 'text/html'); return d.body.textContent || ''; };
+
+// ---------- metin ----------
+function curHTML(id, lang) {
+  const s = S[id], e = E[id];
+  if (!e) return lang === 'en' ? s.en : (s.tr ?? s.en);
+  if (e.kind === 'fix') { const is = D.issues[e.issue]; if (is && is.id === id && is.fix_en !== null) return lang === 'en' ? is.fix_en : is.fix_tr; }
+  return clean(lang === 'en' ? e.en : e.tr);
+}
+const isDel = id => { const e = E[id]; return !!e && curHTML(id, 'en') === ''; };
+const issuesOf = id => BYID[id] || [];
+function topCat(id) {
+  const l = issuesOf(id).filter(i => !off.includes(D.issues[i].cat));
+  if (!l.length) return null;
+  l.sort((a, b) => RANK[D.issues[a].sev] - RANK[D.issues[b].sev]);
+  return D.issues[l[0]].cat;
+}
+const dirsOf = id => Object.values(DIRS).filter(d => d.target === id && d.status !== 'tamam');
+function spanHTML(id, lang) {
+  const e = E[id], c = topCat(id), del = isDel(id);
+  const shown = del ? (lang === 'en' ? S[id].en : (S[id].tr ?? S[id].en)) : curHTML(id, lang);
+  const has = issuesOf(id).length > 0;
+  const cls = ['s', has ? 'has' : '', has && !c && !e ? 'off' : '', e ? 'k-' + e.kind : '', del ? 'del' : '', dirsOf(id).length ? 'dir' : ''].join(' ');
+  const st = c ? ` style="--c:${CATS[c].c}"` : '';
+  const tb = has ? ' tabindex="0" role="button"' : '';
+  return `<span class="${cls}" data-id="${id}"${st}${tb}>${tex(shown)}</span>`;
+}
+function sentRow(b, extra) {
+  return `<div class="row ${extra}" data-b="${b.sents[0].id}"><div lang="en">${b.sents.map(x => spanHTML(x.id, 'en')).join(' ')}</div><div class="tr" lang="tr">${b.sents.map(x => spanHTML(x.id, 'tr')).join(' ')}</div></div>`;
+}
+function render() {
+  const out = [`<div class="colh"><span>ENGLISH · özgün metin</span><span>TÜRKÇE · çeviri (sayılar özgün biçimde)</span></div>`];
+  D.blocks.forEach(b => {
+    if (b.type === 'h') {
+      const lv = b.level === 1 ? 'h1' : b.level === 2 ? 'h2' : 'h3';
+      out.push(sentRow(b, lv).replace('<div class="row', `<div id="sec-${b.sents[0].id}" class="row`));
+    } else if (b.type === 'p' || b.type === 'li') {
+      out.push(sentRow(b, b.type === 'li' ? 'li' : /^(Note\.|<strong>(Table|Figure))/.test(b.sents[0].en) ? 'note' : ''));
+    } else if (b.type === 'front') {
+      const has = issuesOf(b.id).length > 0, c = topCat(b.id);
+      const sp = `<span class="s ${has ? 'has' : ''}" data-id="${b.id}" ${c ? `style="--c:${CATS[c].c}"` : ''} ${has ? 'tabindex="0" role="button"' : ''}>${b.html}</span>`;
+      out.push(`<div class="row front"><div>${sp}</div><div class="tr">${sp}</div></div>`);
+    } else if (b.type === 'table') {
+      out.push(`<div class="row"><div class="tw">${b.html}</div><div class="tw tr">${b.html_tr || b.html}</div></div>`);
+    } else if (b.type === 'eq') {
+      let h; try { h = katex.renderToString(b.tex, {displayMode:true, throwOnError:false}); } catch (e) { h = esc(b.tex); }
+      out.push(`<div class="row"><div class="full eq">${h}<span class="n">(${esc(b.num)})</span></div></div>`);
+    } else if (b.type === 'fig') {
+      out.push(`<div class="row"><div class="full fig"><img src="${b.src}" alt="Makaledeki şekil" loading="lazy"></div></div>`);
+    } else if (b.type === 'refs') {
+      out.push(`<details class="refs full"><summary>Kaynakça (${b.items.length} kaynak, özgün dilde)</summary><ol>${b.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>`);
+    }
+  });
+  $('main').innerHTML = out.join('');
+  stats();
+}
+function refresh(id) {
+  if (!S[id]) return;
+  document.querySelectorAll(`.s[data-id="${id}"]`).forEach(el => {
+    const lang = el.closest('[lang]')?.getAttribute('lang') === 'tr' ? 'tr' : 'en';
+    const t = document.createElement('div'); t.innerHTML = spanHTML(id, lang);
+    const n = t.firstChild; if (cur === id) n.classList.add('sel'); el.replaceWith(n);
+  });
+}
+function counts() {
+  const v = Object.values(E);
+  return {fix: v.filter(e => e.kind === 'fix').length, own: v.filter(e => e.kind === 'own').length, ai: v.filter(e => e.kind === 'ai').length, dir: Object.values(DIRS).filter(d => d.status !== 'tamam').length};
+}
+function stats() {
+  const n = D.issues.length, fx = D.issues.filter(i => i.fix_en !== null).length, c = counts();
+  $('stats').innerHTML = `<div><b>${n}</b>öneri</div><div><b>${fx}</b>tek tıkla düzeltilebilir</div><div><b>${c.fix}</b>öneri uygulandı</div><div><b>${c.own + c.ai}</b>kendi / Claude düzenlemesi</div><div><b>${c.dir}</b>açık yönlendirme</div>`;
+  const cnt = {}; D.issues.forEach(i => cnt[i.cat] = (cnt[i.cat] || 0) + 1);
+  $('chips').innerHTML = Object.entries(CATS).filter(([k]) => cnt[k]).map(([k, v]) =>
+    `<button type="button" class="chip" style="--c:${v.c}" data-cat="${k}" aria-pressed="${!off.includes(k)}"><i></i>${v.l} <small>${cnt[k]}</small></button>`).join('');
+  $('tDesk').textContent = `Düzenleme masası (${c.fix + c.own + c.ai + c.dir})`;
+  if (view === 'desk') renderDesk();
+}
+
+// ---------- kayıt (bulut + yerel) ----------
+function setSave(cls, txt) { const s = $('save'); s.className = 'save ' + cls; s.lastChild.textContent = txt; }
+function saveState() {
+  if (pending) return setSave('busy', 'Kaydediliyor…');
+  if (cloud === 'ok') setSave('ok', 'Buluta kaydedildi · ' + new Date().toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}));
+  else if (cloud === 'err') setSave('err', 'Bulut kaydı başarısız; bu tarayıcıda tutuluyor');
+  else if (cloud === 'wait') setSave('busy', 'Bulut bağlantısı kuruluyor…');
+  else setSave('', 'Bu tarayıcıda kaydedildi');
+}
+const chains = {};
+function put(col, id, body) {
+  saveLocal();
+  if (!db) { saveState(); return; }
+  pending++; saveState();
+  const key = col + '/' + id;
+  chains[key] = (chains[key] || Promise.resolve()).then(() => body ? db.collection(col).doc(id).set(body) : db.collection(col).doc(id).delete())
+    .then(() => { cloud = 'ok'; }, e => { cloud = 'err'; if (e?.code === 'quota_exceeded') toast('Bulut alanı doldu.'); })
+    .finally(() => { pending--; saveState(); });
+}
+function setEdit(id, body) {
+  if (body) { body.ts = Date.now(); E[id] = body; } else delete E[id];
+  put('edits', id, body || null); refresh(id); stats();
+}
+function setDir(d) {
+  if (d.del) { delete DIRS[d.id]; put('directives', d.id, null); }
+  else { d.ts = Date.now(); DIRS[d.id] = d; put('directives', d.id, Object.assign({}, d)); }
+  if (S[d.target]) refresh(d.target); stats();
+}
+async function connectCloud() {
+  try { db = await claude.use('db'); } catch (e) { db = null; }
+  if (!db) { cloud = 'yok'; saveState(); return; }
+  cloud = 'wait'; saveState();
+  let first = {edits: true, directives: true};
+  const timer = setTimeout(() => { if (cloud === 'wait') { setSave('err', 'Buluta ulaşılamadı; bu tarayıcıda tutuluyor'); } }, 10000);
+  const onCol = (col, target) => snap => {
+    if (snap.metadata.fromCache && first[col]) return;
+    if (first[col]) {
+      first[col] = false;
+      const remote = {}; snap.docs.forEach(d => remote[d.id] = Object.assign({}, d.data()));
+      const local = target();
+      // bulutta olmayan yerel kayıtları (bu tarayıcıda yapılmış) taşı
+      const toPush = Object.keys(local).filter(k => k !== '_old' && !remote[k] && local[k]);
+      if (col === 'edits') { E = Object.assign({}, local, remote); delete E._old; } else DIRS = Object.assign({}, local, remote);
+      if (!first.edits && !first.directives) { clearTimeout(timer); cloud = 'ok'; }
+      toPush.forEach(k => put(col, k, Object.assign({}, local[k])));
+      render(); saveState(); return;
+    }
+    let ch = false;
+    snap.docChanges().forEach(c => {
+      if (c.doc.metadata?.hasPendingWrites) return;
+      const id = c.doc.id;
+      if (col === 'edits') { if (c.type === 'removed') delete E[id]; else E[id] = Object.assign({}, c.doc.data()); refresh(id); }
+      else { if (c.type === 'removed') delete DIRS[id]; else DIRS[id] = Object.assign({}, c.doc.data()); const t = DIRS[id]?.target; if (t) refresh(t); }
+      ch = true;
+    });
+    if (ch) { saveLocal(); stats(); }
+  };
+  const fail = e => { clearTimeout(timer); cloud = 'err'; saveState(); };
+  db.collection('edits').onSnapshot(onCol('edits', () => E), fail);
+  db.collection('directives').onSnapshot(onCol('directives', () => DIRS), fail);
+}
+
+// ---------- panel ----------
+function openDrawer(html, title, nav, tabs) {
+  $('drT').textContent = title; $('drB').innerHTML = html;
+  $('drN').style.display = nav ? 'flex' : 'none'; $('dtabs').style.display = tabs ? 'flex' : 'none';
+  $('dr').classList.add('open'); $('dr').setAttribute('aria-hidden', 'false'); document.body.classList.add('dopen');
+  if (innerWidth <= 700) $('scrim').classList.add('on');
+  $('drB').scrollTop = 0;
+}
+function closeDrawer() {
+  $('dr').classList.remove('open'); $('dr').setAttribute('aria-hidden', 'true'); document.body.classList.remove('dopen'); $('scrim').classList.remove('on');
+  document.querySelectorAll('.s.sel').forEach(e => e.classList.remove('sel')); cur = null;
+}
+function ctxBoxes(id) {
+  const e = E[id], en = curHTML(id, 'en'), tr = curHTML(id, 'tr');
+  let h = `<div class="lbl">${esc(SECT[id] || '')}</div>`;
+  h += `<div class="lbl">İngilizce${e ? ' · ' + KIND[e.kind].l : ''}</div><div class="box">${en === '' ? '<i>Bu cümle silindi.</i>' : tex(en)}</div>`;
+  h += `<div class="lbl">Türkçe</div><div class="box">${tr === '' ? '<i>Bu cümle silindi.</i>' : tex(tr)}</div>`;
+  if (e) h += `<div class="acts"><button type="button" data-undo="${id}">Özgün hâline döndür</button></div><div class="lbl">Özgün İngilizce</div><div class="box">${tex(S[id].en)}</div>`;
+  return h;
+}
+function show(id, scroll, t) {
+  if (t) tab = t;
+  document.querySelectorAll('.s.sel').forEach(e => e.classList.remove('sel'));
+  cur = id;
+  const els = document.querySelectorAll(`.s[data-id="${id}"]`);
+  els.forEach(e => e.classList.add('sel'));
+  if (scroll && els[0]) els[0].scrollIntoView({block:'center', behavior:'smooth'});
+  if (!S[id]) { openDrawer(issuesHTML(id), 'Ön kısım', true, false); return; }
+  if (!issuesOf(id).length && tab === 'oner') tab = 'yon';
+  document.querySelectorAll('#dtabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  const h = ctxBoxes(id) + (tab === 'oner' ? issuesHTML(id) : guideHTML(id));
+  openDrawer(h, `Cümle ${id.replace('s', '')}`, true, true);
+}
+function issuesHTML(id) {
+  const l = issuesOf(id);
+  if (!l.length) return `<p class="empty">Bu cümle için hazır öneri yok. "Yönlendir" sekmesinden kendi düzenlemenizi yapabilirsiniz.</p>`;
+  const e = E[id];
+  return l.map(ix => {
+    const is = D.issues[ix], c = CATS[is.cat];
+    let h = `<div class="iss" style="--c:${c.c}"><div class="tag"><i></i>${c.l} · <span class="sev ${is.sev}">${SEV[is.sev]}</span></div><h3>${esc(is.title)}</h3>${is.note ? `<p>${esc(is.note)}</p>` : ''}`;
+    if (is.fix_en !== null) {
+      if (is.fix_en === '') h += `<div class="lbl">Öneri</div><div class="box sug">Bu cümleyi silin.</div>`;
+      else h += `<div class="lbl">Önerilen İngilizce</div><div class="box sug">${tex(is.fix_en)}</div><div class="lbl">Önerilen Türkçe</div><div class="box sug">${tex(is.fix_tr || '')}</div>`;
+      const on = e && e.kind === 'fix' && e.issue === ix;
+      h += `<div class="acts">` + (on ? `<span class="applied">✓ Uygulandı</span><button type="button" data-undo="${id}">Geri al</button>` : `<button type="button" class="btn-acc" data-fix="${ix}">${is.fix_en === '' ? 'Sil' : 'Düzelt'}</button>`) + `<button type="button" data-adapt="${ix}">Bunu yönlendir…</button></div>`;
+    }
+    return h + `</div>`;
+  }).join('');
+}
+function guideHTML(id) {
+  const dr = drafts[id] || {};
+  const en = dr.en ?? plainKeep(curHTML(id, 'en')), tr = dr.tr ?? plainKeep(curHTML(id, 'tr'));
+  let h = `<div class="sec"><h4>Şöyle olsun: Claude'a söyleyin</h4><p class="hint">Talimatınızı yazın; Claude bu cümleyi bağlamıyla birlikte yeniden yazar ve Türkçesini çıkarır. Siz onaylayınca uygulanır.</p>`;
+  h += `<div class="presets">${PRESETS.map(p => `<button type="button" data-pre="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
+  h += `<textarea id="aiIns" placeholder="Örn. Bu cümleyi H2 ile karşılaştırmalı kur, sayıları koru.">${esc(dr.ins || '')}</textarea>`;
+  h += `<div class="acts"><button type="button" class="btn-acc" id="aiGo" ${sample ? '' : 'disabled'}>Claude'a yazdır</button><button type="button" id="aiStop" hidden>Durdur</button><span class="save" id="aiStat">${sample ? '' : 'Claude bağlantısı bu görünümde yok'}</span></div><div id="aiOut"></div></div>`;
+  h += `<div class="sec"><h4>Kendi metnim</h4><p class="hint">Cümleyi doğrudan siz yazın. Etiketler: &lt;sub&gt;, &lt;strong&gt;; matematik \\( \\) içinde.</p>`;
+  h += `<label class="lbl" for="ownEn">İngilizce</label><textarea id="ownEn">${esc(en)}</textarea><label class="lbl" for="ownTr">Türkçe</label><textarea id="ownTr">${esc(tr)}</textarea>`;
+  h += `<div class="acts"><button type="button" class="btn-acc" id="ownSave">Kaydet</button><button type="button" id="ownTrAi" ${sample ? '' : 'disabled'}>Türkçesini Claude çevirsin</button><button type="button" id="ownDel">Cümleyi sil</button></div></div>`;
+  h += `<div class="sec"><h4>Sonraya yönlendirme bırak</h4><p class="hint">Hemen uygulanmaz; masada listelenir. Sohbette "yönlendirmelere bak" dediğinizde Claude okur.</p><textarea id="dirTxt" placeholder="Örn. Buraya sağlamlık tablosundaki sonucu da ekleyelim.">${esc(dr.dir || '')}</textarea><div class="acts"><button type="button" id="dirSave">Yönlendirmeyi kaydet</button></div>`;
+  const ds = Object.values(DIRS).filter(d => d.target === id).sort((a, b) => a.ts - b.ts);
+  if (ds.length) h += `<div class="dirs">${ds.map(d => `<div class="d"><small>${d.status === 'tamam' ? '✓ tamamlandı' : 'açık'} · ${new Date(d.ts).toLocaleString('tr-TR')}</small><div>${esc(d.text)}</div><div class="acts"><button type="button" data-dtog="${d.id}">${d.status === 'tamam' ? 'Yeniden aç' : 'Tamamlandı'}</button><button type="button" data-ddel="${d.id}">Sil</button></div></div>`).join('')}</div>`;
+  return h + `</div>`;
+}
+const plainKeep = h => String(h ?? '').replace(/<(?!\/?(sub|sup|strong|em)>)[^>]*>/g, '');
+function listView() {
+  const g = {};
+  D.issues.forEach((is, ix) => (g[is.cat] = g[is.cat] || []).push(ix));
+  let h = '<div class="lst">';
+  Object.entries(CATS).forEach(([k, v]) => {
+    if (!g[k]) return;
+    h += `<h3 style="--c:${v.c}"><i></i>${v.l} (${g[k].length})</h3>`;
+    g[k].sort((a, b) => RANK[D.issues[a].sev] - RANK[D.issues[b].sev]).forEach(ix => {
+      const is = D.issues[ix], done = !!E[is.id];
+      h += `<a href="#" data-go="${is.id}" class="${done ? 'done' : ''}" style="--c:${v.c}">${done ? '✓ ' : ''}${esc(is.title)}<small>${SEV[is.sev]} · ${esc(SECT[is.id] || 'Ön kısım')}</small></a>`;
+    });
+  });
+  openDrawer(h + '</div>', 'Sorun listesi', false, false);
+}
+function applyFix(ix, quiet) {
+  const is = D.issues[ix];
+  setEdit(is.id, {kind:'fix', issue:ix, en:is.fix_en, tr:is.fix_tr});
+  const pair = is.pair;
+  if (pair && !E[pair]) { const k = D.issues.findIndex(x => x.id === pair && x.fix_en === ''); if (k >= 0) setEdit(pair, {kind:'fix', issue:k, en:'', tr:''}); }
+  if (!quiet) { show(is.id, false, 'oner'); toast(is.fix_en === '' ? 'Cümle silindi' : 'Düzeltme uygulandı ve kaydedildi'); }
+}
+function undo(id) { setEdit(id, null); if (cur === id) show(id, false); toast('Özgün hâline döndü'); }
+function step(dir) {
+  const vis = ORDER.filter(id => topCat(id));
+  if (!vis.length) return;
+  let i = vis.indexOf(cur);
+  i = i < 0 ? (dir > 0 ? 0 : vis.length - 1) : (i + dir + vis.length) % vis.length;
+  show(vis[i], true, 'oner');
+}
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2200); }
+
+// ---------- Claude ----------
+const RULES = `Bir iktisat makalesinin ({{JOURNAL_TEXT}} dergisine gidecek) editörüsün. Kurallar: sayıları, p-değerlerini, atıf numaralarını [n], model ve değişken adlarını ({{TERMS}}) ve \\( \\) içindeki matematiği AYNEN koru; yeni bulgu, sayı ya da atıf ekleme; akademik İngilizce yaz, gazeteci deyimlerinden kaçın; tahminler koşullu ilişkidir, nedensel dil kullanma (yalnızca makale tanımlama stratejisi raporluyorsa). Türkçe çeviri İngilizceye sadık olsun; <sub>, <strong> gibi etiketleri koru.`;
+function context(id) {
+  const i = ORDER_ALL.indexOf(id);
+  const prev = ORDER_ALL[i - 1], next = ORDER_ALL[i + 1];
+  const notes = issuesOf(id).map(ix => `- ${D.issues[ix].title}: ${D.issues[ix].note || ''}`).join('\n');
+  return `Bölüm: ${SECT[id] || ''}\nÖnceki cümle: ${prev ? plain(curHTML(prev, 'en')) : '-'}\nSonraki cümle: ${next ? plain(curHTML(next, 'en')) : '-'}\nÖzgün İngilizce: ${S[id].en}\nŞu anki İngilizce: ${curHTML(id, 'en')}\nŞu anki Türkçe: ${curHTML(id, 'tr')}\nİnceleme notları:\n${notes || '-'}`;
+}
+let aiCtl = null, aiLast = null;
+async function aiSentence(id, ins) {
+  const out = $('aiOut'), st = $('aiStat'), go = $('aiGo'), stop = $('aiStop');
+  aiCtl = new AbortController(); go.disabled = true; stop.hidden = false; st.className = 'save busy'; st.textContent = 'Claude düşünüyor…'; out.innerHTML = '';
+  const prompt = `${RULES}\n\n${context(id)}\n\nKullanıcının talimatı: ${ins}\n\nYalnızca şu biçimde JSON döndür: {"en": "yeni İngilizce cümle", "tr": "Türkçe çevirisi", "why": "Türkçe, tek cümlelik açıklama"}. Cümleyi silmek gerekiyorsa en ve tr boş dize olsun.`;
+  try {
+    const r = await sample.json(prompt, {signal: aiCtl.signal, cache: false});
+    if (!r || typeof r.en !== 'string') throw {code:'invalid_json'};
+    aiLast = {id, ins, en: r.en, tr: String(r.tr ?? ''), why: String(r.why ?? '')};
+    st.className = 'save'; st.textContent = '';
+    out.innerHTML = `<div class="lbl">Claude'un önerisi · İngilizce</div><div class="box ai">${aiLast.en === '' ? '<i>Silinsin</i>' : tex(clean(aiLast.en))}</div><div class="lbl">Türkçe</div><div class="box ai">${tex(clean(aiLast.tr))}</div>${aiLast.why ? `<p class="hint" style="font-size:13px;color:var(--soft)">${esc(aiLast.why)}</p>` : ''}<div class="acts"><button type="button" class="btn-acc" id="aiApply">Uygula</button><button type="button" id="aiEdit">Düzenleyip uygula</button><button type="button" id="aiAgain">Tekrar dene</button></div>`;
+  } catch (e) { aiErr(e, st); }
+  finally { go.disabled = false; stop.hidden = true; }
+}
+function aiErr(e, st) {
+  const m = {not_granted:'Claude kullanımına izin verilmedi.', sampling_disabled:'Claude bu hesapta kullanılamıyor.', rate_limited:'Çok sık istek; biraz sonra tekrar deneyin.', invalid_json:'Yanıt okunamadı; tekrar deneyin.', refused:'Claude bu talimatı yerine getirmedi; talimatı değiştirin.', cancelled:'Durduruldu.', session_expired:'Oturum süresi doldu; yeniden giriş yapın.'};
+  if (e?.code === 'not_granted' || e?.code === 'sampling_disabled') sample = null;
+  st.className = 'save err'; st.textContent = m[e?.code] || 'Bağlantı hatası; tekrar deneyin.';
+}
+
+// ---------- masa ----------
+let view = 'read';
+function setView(v) {
+  view = v;
+  $('tRead').setAttribute('aria-selected', v === 'read'); $('tDesk').setAttribute('aria-selected', v === 'desk');
+  $('main').style.display = v === 'read' ? '' : 'none'; $('desk').style.display = v === 'desk' ? 'block' : 'none';
+  $('filt').style.display = $('tocw').style.display = v === 'read' ? '' : 'none';
+  if (v === 'desk') { closeDrawer(); renderDesk(); if (location.hash !== '#masa') history.replaceState(null, '', '#masa'); }
+  else if (location.hash === '#masa') history.replaceState(null, '', '#');
+  scrollTo(0, 0);
+}
+function renderDesk() {
+  const c = counts();
+  $('kpis').innerHTML = [['Öneri uygulandı', c.fix, 'var(--acc)'], ['Kendi metniniz', c.own, 'var(--own)'], ['Claude yazdı', c.ai, 'var(--ai)'], ['Açık yönlendirme', c.dir, '#f76b15']].map(([l, n, col]) => `<div style="--c:${col}"><b>${n}</b>${l}</div>`).join('');
+  const ds = Object.values(DIRS).sort((a, b) => (a.status === 'tamam') - (b.status === 'tamam') || b.ts - a.ts);
+  $('dList').innerHTML = ds.length ? ds.map(d => `<div class="e" style="--c:${d.status === 'tamam' ? 'var(--soft)' : '#f76b15'}"><div class="k">${d.status === 'tamam' ? '✓ Tamam' : 'Açık'}</div><div class="t">${esc(d.text)}<small>${d.target === 'genel' ? 'Bütün metin' : d.target.startsWith('bolum:') ? 'Bölüm: ' + esc(d.target.slice(6)) : 'Cümle ' + esc(d.target.replace('s', '')) + ' · ' + esc(SECT[d.target] || '')} · ${new Date(d.ts).toLocaleString('tr-TR')}</small></div><div class="b">${S[d.target] ? `<button type="button" data-goto="${d.target}">Git</button>` : ''}<button type="button" data-dtog="${d.id}">${d.status === 'tamam' ? 'Yeniden aç' : 'Tamamlandı'}</button><button type="button" data-ddel="${d.id}">Sil</button></div></div>`).join('') : '<p class="empty">Henüz yönlendirme yok.</p>';
+  const es = Object.keys(E).filter(k => S[k]).sort((a, b) => IDX[a] - IDX[b]);
+  $('eList').innerHTML = es.length ? es.map(id => { const e = E[id], k = KIND[e.kind]; const now = curHTML(id, 'en');
+    return `<div class="e" style="--c:${k.c}"><div class="k">${k.l}<br><span style="color:var(--soft);font-weight:400">Cümle ${id.replace('s', '')}</span></div><div class="t">${now === '' ? '<i>silindi</i>' : tex(now)}<small>Önce: ${esc(plain(S[id].en))}</small>${e.ins ? `<small>Talimat: ${esc(e.ins)}</small>` : ''}</div><div class="b"><button type="button" data-goto="${id}">Git</button><button type="button" data-undo="${id}">Geri al</button></div></div>`; }).join('') : '<p class="empty">Henüz düzenleme yok.</p>';
+}
+let secCtl = null, secLast = null;
+async function aiSection() {
+  const sec = $('secSel').value, ins = $('secIns').value.trim(), st = $('secStat');
+  if (!ins) { st.className = 'save err'; st.textContent = 'Önce bir talimat yazın.'; return; }
+  const ids = SECTIONS.find(s => s.name === sec)?.ids || [];
+  if (!ids.length) return;
+  secCtl = new AbortController(); $('secRun').disabled = true; st.className = 'save busy'; st.textContent = `Claude ${ids.length} cümleyi okuyor…`; $('secRes').innerHTML = '';
+  const text = ids.map(id => `${id}: ${curHTML(id, 'en')}`).join('\n');
+  const prompt = `${RULES}\n\nBölüm: ${sec}\nCümleler (kimlik: metin):\n${text}\n\nKullanıcının bu bölüm için talimatı: ${ins}\n\nYalnızca değişmesi gereken cümleleri döndür. Yalnızca şu JSON'u ver: {"changes":[{"id":"s123","en":"yeni İngilizce","tr":"Türkçe çevirisi","why":"Türkçe kısa gerekçe"}]}. Değişiklik yoksa changes boş dizi olsun.`;
+  try {
+    const r = await sample.json(prompt, {signal: secCtl.signal, cache: false});
+    const ch = (r && Array.isArray(r.changes) ? r.changes : []).filter(x => x && S[x.id] && ids.includes(x.id) && typeof x.en === 'string');
+    secLast = {ins, sec, ch};
+    st.className = 'save'; st.textContent = ch.length ? `${ch.length} cümle için öneri` : 'Claude değişiklik önermedi.';
+    $('secRes').innerHTML = ch.length ? ch.map((x, i) => `<label class="it"><input type="checkbox" data-ci="${i}" checked><div><div class="old">${esc(plain(curHTML(x.id, 'en')))}</div><div>${x.en === '' ? '<i>silinsin</i>' : tex(clean(x.en))}</div><div style="color:var(--soft);font-size:14px">${tex(clean(x.tr))}</div><div class="why">Cümle ${esc(x.id.replace('s', ''))}${x.why ? ' · ' + esc(x.why) : ''}</div></div></label>`).join('') + `<div class="rowf"><button type="button" class="btn-acc" id="secApply">Seçilenleri uygula</button></div>` : '';
+  } catch (e) { aiErr(e, st); }
+  finally { $('secRun').disabled = false; }
+}
+
+// ---------- dışa aktarma ----------
+function exportText(lang) {
+  const out = [];
+  D.blocks.forEach(b => {
+    if (b.type === 'h') { const t = plain(curHTML(b.sents[0].id, lang)); if (t) out.push('#'.repeat(Math.min(3, b.level + 1)) + ' ' + t); }
+    else if (b.sents) { const t = b.sents.map(x => curHTML(x.id, lang)).filter(x => x !== '').map(plain).join(' '); if (t) out.push((b.type === 'li' ? '- ' : '') + t); }
+    else if (b.type === 'front') out.push(plain(b.html));
+    else if (b.type === 'table') out.push(lang === 'en' ? '[TABLE]' : '[TABLO]');
+    else if (b.type === 'eq') out.push(`$$${b.tex}$$ (${b.num})`);
+    else if (b.type === 'fig') out.push(lang === 'en' ? '[FIGURE]' : '[ŞEKİL]');
+    else if (b.type === 'refs') b.items.forEach((x, i) => out.push(`${i + 1}. ${x}`));
+  });
+  return out.join('\n\n');
+}
+function changelog() {
+  const ids = Object.keys(E).filter(k => S[k]).sort((a, b) => IDX[a] - IDX[b]);
+  let t = `# Değişiklik raporu\n\nTarih: ${new Date().toLocaleString('tr-TR')}\n\n`;
+  t += ids.map(id => { const e = E[id]; const is = e.kind === 'fix' ? D.issues[e.issue] : null; const now = curHTML(id, 'en');
+    return `## Cümle ${id.replace('s', '')} · ${KIND[e.kind].l}${is ? ' · ' + is.title : ''}\n\n**Önce:** ${plain(S[id].en)}\n\n**Sonra:** ${now === '' ? '(silindi)' : plain(now)}${e.ins ? `\n\n**Talimat:** ${e.ins}` : ''}`; }).join('\n\n');
+  const ds = Object.values(DIRS);
+  if (ds.length) t += `\n\n# Yönlendirmeler\n\n` + ds.map(d => `- [${d.status === 'tamam' ? 'x' : ' '}] (${d.target}) ${d.text}`).join('\n');
+  return t;
+}
+async function download(kind) {
+  const name = {en:'duzeltilmis-metin-EN.md', tr:'duzeltilmis-metin-TR.md', log:'degisiklik-raporu.md'}[kind];
+  const text = kind === 'log' ? changelog() : exportText(kind);
+  if (dl) { try { await dl.save({filename: name, data: new Blob([text], {type:'text/markdown'})}); toast('Dosya hazırlandı: ' + name); return; } catch (e) {} }
+  try { await navigator.clipboard.writeText(text); toast('İndirme kullanılamadı; metin panoya kopyalandı'); }
+  catch (e) { openDrawer(`<p>Metni seçip kopyalayın:</p><textarea readonly style="height:60vh;font:13px/1.5 ui-monospace,monospace">${esc(text)}</textarea>`, name, false, false); }
+}
+
+// ---------- olaylar ----------
+let armed = false, armedR = false, ORDER_ALL = [];
+function bind() {
+  const m = $('main');
+  m.addEventListener('mouseover', e => { const s = e.target.closest('.s'); if (s) document.querySelectorAll(`.s[data-id="${s.dataset.id}"]`).forEach(x => x.classList.add('hl')); });
+  m.addEventListener('mouseout', e => { const s = e.target.closest('.s'); if (s) document.querySelectorAll(`.s[data-id="${s.dataset.id}"]`).forEach(x => x.classList.remove('hl')); });
+  m.addEventListener('click', e => { const s = e.target.closest('.s'); if (s && (S[s.dataset.id] || s.classList.contains('has'))) show(s.dataset.id, false, issuesOf(s.dataset.id).length ? 'oner' : 'yon'); });
+  m.addEventListener('keydown', e => { const s = e.target.closest('.s.has'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(s.dataset.id, false, 'oner'); } });
+  $('dtabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && cur) show(cur, false, b.dataset.tab); });
+  const dr = $('drB');
+  dr.addEventListener('input', e => {
+    if (!cur) return;
+    const k = {aiIns:'ins', ownEn:'en', ownTr:'tr', dirTxt:'dir'}[e.target.id];
+    if (k) { drafts[cur] = Object.assign(drafts[cur] || {}, {[k]: e.target.value}); clearTimeout(dr.t); dr.t = setTimeout(saveLocal, 400); }
+  });
+  dr.addEventListener('click', e => {
+    const t = e.target.closest('button,a'); if (!t) return;
+    if (t.dataset.fix) applyFix(+t.dataset.fix);
+    else if (t.dataset.undo) undo(t.dataset.undo);
+    else if (t.dataset.go) { e.preventDefault(); show(t.dataset.go, true, 'oner'); }
+    else if (t.dataset.adapt) { const is = D.issues[+t.dataset.adapt]; drafts[cur] = Object.assign(drafts[cur] || {}, {ins: `Şu öneriyi temel al ama: …\n(Öneri: ${plain(is.fix_en) || 'cümleyi sil'})`}); show(cur, false, 'yon'); $('aiIns')?.focus(); }
+    else if (t.dataset.pre) { const a = $('aiIns'); a.value = (a.value ? a.value + '; ' : '') + t.dataset.pre; a.dispatchEvent(new Event('input', {bubbles:true})); }
+    else if (t.id === 'aiGo') { const ins = $('aiIns').value.trim(); if (!ins) { $('aiStat').className = 'save err'; $('aiStat').textContent = 'Önce bir talimat yazın.'; return; } aiSentence(cur, ins); }
+    else if (t.id === 'aiStop') aiCtl?.abort();
+    else if (t.id === 'aiAgain') aiSentence(cur, $('aiIns').value.trim() || aiLast.ins);
+    else if (t.id === 'aiApply' && aiLast?.id === cur) { setEdit(cur, {kind:'ai', en:aiLast.en, tr:aiLast.tr, ins:aiLast.ins}); delete drafts[cur]; saveLocal(); toast('Claude\'un yazdığı uygulandı ve kaydedildi'); show(cur, false, 'yon'); }
+    else if (t.id === 'aiEdit' && aiLast?.id === cur) { drafts[cur] = Object.assign(drafts[cur] || {}, {en: aiLast.en, tr: aiLast.tr}); show(cur, false, 'yon'); $('ownEn')?.scrollIntoView({block:'center'}); $('ownEn')?.focus(); }
+    else if (t.id === 'ownSave') { const en = $('ownEn').value.trim(), tr = $('ownTr').value.trim(); if (en === plainKeep(S[cur].en).trim() && tr === plainKeep(S[cur].tr).trim()) { undo(cur); return; } setEdit(cur, {kind:'own', en, tr, ins: drafts[cur]?.ins || ''}); delete drafts[cur]; saveLocal(); toast('Kendi metniniz kaydedildi'); show(cur, false, 'yon'); }
+    else if (t.id === 'ownDel') { setEdit(cur, {kind:'own', en:'', tr:''}); toast('Cümle silindi'); show(cur, false, 'yon'); }
+    else if (t.id === 'ownTrAi') ownTranslate();
+    else if (t.id === 'dirSave') { const tx = $('dirTxt').value.trim(); if (!tx) return; setDir({id: 'd' + Date.now(), target: cur, text: tx, status: 'açık'}); if (drafts[cur]) delete drafts[cur].dir; saveLocal(); toast('Yönlendirme kaydedildi'); show(cur, false, 'yon'); }
+    else if (t.dataset.dtog) { const d = Object.assign({}, DIRS[t.dataset.dtog]); d.status = d.status === 'tamam' ? 'açık' : 'tamam'; setDir(d); if (cur) show(cur, false, 'yon'); }
+    else if (t.dataset.ddel) { setDir({id: t.dataset.ddel, target: DIRS[t.dataset.ddel]?.target, del: true}); if (cur) show(cur, false, 'yon'); }
+  });
+  $('drX').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
+  $('bPrev').onclick = () => step(-1); $('bNext').onclick = () => step(1);
+  $('bList').onclick = () => { setView('read'); listView(); };
+  $('tRead').onclick = () => setView('read'); $('tDesk').onclick = () => setView('desk');
+  $('chips').addEventListener('click', e => { const c = e.target.closest('[data-cat]'); if (!c) return; const k = c.dataset.cat; off = off.includes(k) ? off.filter(x => x !== k) : off.concat(k); saveLocal(); render(); });
+  $('bAll').onclick = () => {
+    const b = $('bAll');
+    if (!armed) { armed = true; b.textContent = 'Emin misiniz? Tekrar tıklayın'; b.classList.add('btn-acc'); setTimeout(() => { armed = false; b.textContent = 'Tümünü düzelt'; b.classList.remove('btn-acc'); }, 4000); return; }
+    armed = false; b.textContent = 'Tümünü düzelt'; b.classList.remove('btn-acc');
+    let n = 0; D.issues.forEach((is, ix) => { if (is.fix_en !== null && !E[is.id] && !off.includes(is.cat)) { applyFix(ix, true); n++; } });
+    toast(`${n} düzeltme uygulandı ve kaydedildi (kendi düzenlemelerinize dokunulmadı)`);
+  };
+  const desk = $('desk');
+  desk.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.goto) { setView('read'); show(t.dataset.goto, true); }
+    else if (t.dataset.undo) { setEdit(t.dataset.undo, null); }
+    else if (t.dataset.dtog) { const d = Object.assign({}, DIRS[t.dataset.dtog]); d.status = d.status === 'tamam' ? 'açık' : 'tamam'; setDir(d); }
+    else if (t.dataset.ddel) setDir({id: t.dataset.ddel, target: DIRS[t.dataset.ddel]?.target, del: true});
+    else if (t.dataset.exp) download(t.dataset.exp);
+    else if (t.dataset.spre) { const a = $('secIns'); a.value = (a.value ? a.value + '; ' : '') + t.dataset.spre; }
+    else if (t.id === 'secRun') { if (!sample) { $('secStat').className = 'save err'; $('secStat').textContent = 'Claude bağlantısı bu görünümde yok.'; return; } aiSection(); }
+    else if (t.id === 'secSaveDir') { const tx = $('secIns').value.trim(); if (!tx) return; setDir({id: 'd' + Date.now(), target: 'bolum:' + $('secSel').value, text: tx, status: 'açık'}); toast('Bölüm yönlendirmesi kaydedildi'); }
+    else if (t.id === 'secApply' && secLast) {
+      let n = 0; document.querySelectorAll('#secRes input[data-ci]').forEach(cb => { if (cb.checked) { const x = secLast.ch[+cb.dataset.ci]; setEdit(x.id, {kind:'ai', en:x.en, tr:String(x.tr ?? ''), ins: secLast.ins}); n++; } });
+      $('secRes').innerHTML = ''; $('secStat').className = 'save ok'; $('secStat').textContent = `${n} cümle uygulandı ve kaydedildi`; secLast = null;
+    }
+    else if (t.id === 'gSave') { const tx = $('gIns').value.trim(); if (!tx) return; setDir({id: 'd' + Date.now(), target: 'genel', text: tx, status: 'açık'}); $('gIns').value = ''; toast('Genel yönlendirme kaydedildi'); }
+    else if (t.id === 'bReset') {
+      if (!armedR) { armedR = true; t.textContent = 'Emin misiniz? Bütün düzenlemeler silinecek'; t.classList.add('btn-acc'); setTimeout(() => { armedR = false; t.textContent = 'Bütün düzenlemeleri sıfırla'; t.classList.remove('btn-acc'); }, 4000); return; }
+      armedR = false; t.textContent = 'Bütün düzenlemeleri sıfırla'; t.classList.remove('btn-acc');
+      Object.keys(E).forEach(k => setEdit(k, null)); toast('Bütün düzenlemeler geri alındı (yönlendirmeler duruyor)');
+    }
+  });
+  addEventListener('keydown', e => {
+    if (e.target.closest('input,textarea,select')) return;
+    if (e.key === 'Escape') closeDrawer();
+    if (view === 'read' && e.key === 'j') step(1);
+    if (view === 'read' && e.key === 'k') step(-1);
+  });
+  addEventListener('hashchange', () => setView(location.hash === '#masa' ? 'desk' : 'read'));
+  addEventListener('claude:export', e => e.detail.setRows('#main', D.issues.map(is => ({
+    'Cümle': is.id, 'Kategori': CATS[is.cat].l, 'Önem': SEV[is.sev], 'Başlık': is.title, 'Not': is.note,
+    'Özgün': S[is.id] ? plain(S[is.id].en) : '', 'Şu anki': S[is.id] ? plain(curHTML(is.id, 'en')) : '',
+    'Durum': E[is.id] ? KIND[E[is.id].kind].l : 'açık'
+  }))));
+}
+async function ownTranslate() {
+  const en = $('ownEn').value.trim(), btn = $('ownTrAi');
+  if (!en || !sample) return;
+  btn.disabled = true; btn.textContent = 'Çevriliyor…';
+  try {
+    const r = await sample.json(`Aşağıdaki İngilizce akademik cümleyi Türkçeye metne sadık biçimde çevir. Sayıları nokta ondalıkla aynen koru, atıf numaralarını ve \\( \\) içindeki matematiği değiştirme, <sub>/<strong> etiketlerini koru.\n\nCümle: ${en}\n\nYalnızca {"tr": "çeviri"} JSON'u döndür.`, {cache: false});
+    if (r && typeof r.tr === 'string') { $('ownTr').value = r.tr; $('ownTr').dispatchEvent(new Event('input', {bubbles:true})); }
+  } catch (e) { toast('Çeviri alınamadı'); }
+  finally { btn.disabled = false; btn.textContent = 'Türkçesini Claude çevirsin'; }
+}
+function start(data) {
+  D = data;
+  let sec = '', n = 0;
+  D.blocks.forEach(b => {
+    if (b.type === 'h') { sec = plain(b.sents[0].tr || b.sents[0].en); if (b.level <= 2 && b.sents[0].id !== 'hRef') SECTIONS.push({name: sec, ids: []}); }
+    (b.sents || []).forEach(x => { S[x.id] = x; SECT[x.id] = sec; IDX[x.id] = n++; ORDER_ALL.push(x.id); if (b.type !== 'h' && SECTIONS.length) SECTIONS[SECTIONS.length - 1].ids.push(x.id); });
+    if (b.type === 'front') { IDX[b.id] = n++; SECT[b.id] = 'Ön kısım'; }
+  });
+  D.issues.forEach((is, ix) => (BYID[is.id] = BYID[is.id] || []).push(ix));
+  ORDER = Object.keys(BYID).sort((a, b) => IDX[a] - IDX[b]);
+  if (E._old) { for (const k in E._old) { const is = D.issues[E._old[k]]; if (is && is.id === k && is.fix_en !== null) E[k] = {kind:'fix', issue:E._old[k], en:is.fix_en, tr:is.fix_tr, ts:Date.now()}; } delete E._old; saveLocal(); }
+  for (const k in E) if (!S[k] && !k.startsWith('f')) delete E[k];
+  $('toc').innerHTML = D.blocks.filter(b => b.type === 'h' && b.level <= 1).map(b => `<a href="#sec-${b.sents[0].id}">${esc(plain(b.sents[0].tr))}</a>`).join('');
+  $('secSel').innerHTML = SECTIONS.filter(s => s.ids.length).map(s => `<option>${esc(s.name)}</option>`).join('');
+  $('secPre').innerHTML = PRESETS.map(p => `<button type="button" data-spre="${esc(p)}">${esc(p)}</button>`).join('');
+  render(); bind(); saveState();
+  if (location.hash === '#masa') setView('desk');
+  connectCloud();
+  claude.use('sample').then(s => { sample = s; if (cur && tab === 'yon') show(cur, false, 'yon'); }).catch(() => {});
+  claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+  window.claude?.hot?.snapshot?.(() => ({view, cur, tab, drafts}));
+}
+loadLocal();
+const boot = d => {
+  if (d && d.drafts) drafts = Object.assign({}, drafts, d.drafts);
+  fetch('data.json').then(r => r.json()).then(data => { start(data); if (d && d.cur && S[d.cur]) show(d.cur, true, d.tab); }).catch(() => { $('load').textContent = 'Veri yüklenemedi. Sayfayı yenileyin.'; });
+};
+if (!window.claude) window.claude = {use: async () => null};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? null);
+}
+</script>
+</body>
+</html>
